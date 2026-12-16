@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Privacy: this page may only load its own files and may not connect to anything (connect-src 'none'). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Period">
+<meta name="theme-color" content="#f6f3f1">
+<meta name="format-detection" content="telephone=no">
+<title>Period Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+<script src="store.js" defer></script>
+<script src="importers.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <main id="screen"></main>
+  <nav id="tabs">
+    <button data-tab="home" class="on"><span>🌸</span>Today</button>
+    <button data-tab="history"><span>📖</span>History</button>
+    <button data-tab="more"><span>⚙️</span>More</button>
+  </nav>
+</div>
+<div id="toast"></div>
+<noscript>This app needs JavaScript turned on.</noscript>
+</body>
+</html>

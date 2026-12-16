@@ -1,0 +1,160 @@
+PERIOD TRACKER - iPHONE WEB APP
+Project summary
+===============================
+Started: December 2026
+Folder:  D:\Personal\Code\period\web_app
+Related: the PC app in the folder above (period_tracker.py)
+
+
+1. GOAL
+-------
+An iPhone version of the Period Tracker that I can use every day.
+It should feel like a normal app and keep the same privacy as the PC app:
+no internet use and all data on my own device.
+
+Target device: iPhone (iPad mini as a bonus).
+Not for now:   Android, the Huawei phone, the App Store.
+
+
+2. WHY A WEB APP (PWA)
+----------------------
+- iPhone can't run .exe files, and a real App Store-type app needs a Mac
+  plus Apple's yearly developer fee (or a reinstall every 7 days).
+- An installable web app ("Progressive Web App") is added to the Home
+  Screen from Safari, opens full-screen like an app and works offline.
+  It needs no Mac, no fee and no App Store.
+
+
+3. HOW IT WORKS (code, host, my copy)
+-------------------------------------
+- Code    = the "recipe": how the app looks and works. It contains NO data.
+            Same empty app for everyone.
+- Host    = a free website (GitHub Pages, on my own account) that hands
+            out copies of the code. It never sees my data.
+- My copy = installed once with Safari > Share > Add to Home Screen.
+            After that the app runs from the copy saved on my iPhone,
+            including in Airplane Mode.
+
+
+4. PRIVACY RULES (must-haves)
+-----------------------------
+- Internet only for installing, and for fetching new versions of the
+  app's code. A new version is only USED after I tap "Update now".
+  (iPhone may quietly check for a newer version while online; that check
+  sends no data about me.)
+- The app is blocked from making network connections (security rule in
+  the page), so it cannot send data anywhere, even by mistake.
+- No outside libraries, fonts, analytics or trackers. Everything the app
+  needs is inside its own files.
+- My data is stored only in the app's own storage on the iPhone
+  (separate from Safari's normal storage).
+- No personal data in the code or on the host.
+
+
+5. FEATURES (same as the PC app, sized for a phone)
+---------------------------------------------------
+Home
+- Greeting and today's date.
+- Buttons: Period Started Today, Period Ended Today, PMS Today,
+  Add Past Period.
+- Cards: Current Cycle, Next Period (predicted, with likely range and
+  a tap to see how the date was worked out), Typical Cycle,
+  Typical Period, PMS Usually Starts (with "learning x of 6 cycles").
+
+Calendar
+- Month view, swipe or arrows to change month.
+- Colours: period, PMS, predicted days, dot for days with tags.
+- Tap a day to set Good Day / PMS / Period and pick tags.
+- Custom tags with emoji (same tag list as the PC app).
+
+History
+- List of periods with cycle length bars and tag counts.
+- Edit / Delete a period.
+
+Backup and moving data
+- Back up: one tap opens the iPhone share sheet with the backup file;
+  choose "Save to Files" (e.g. iCloud Drive > Period Tracker).
+- Restore: pick a backup file from Files.
+- Import: PC backup (.json), Excel/CSV with Start + End/Days columns.
+  (Apple Health exports are too big for the phone: import them in the
+  PC app, then move a backup.)
+- Backup reminder: shown when a period is marked as ended.
+  More also shows "Last backup: N days ago".
+  (Note: a web app on iPhone cannot save to Files automatically.
+  Every save needs one tap from me. This is an iPhone/Safari rule.)
+
+Prediction (same model as the PC app)
+1. Normal: start of last period + median of last 12 cycles,
+   likely range from the last 24 cycles.
+2. Late: use only past cycles that lasted at least this long.
+3. PMS: learn my own PMS-to-period gap; blend with the calendar until
+   6 cycles are logged, then fully PMS-based. Old PMS (longer ago than
+   my usual gap) is ignored.
+
+
+6. DATA FORMAT (shared with the PC app)
+---------------------------------------
+Backup file = the same .json the PC app uses, so files move both ways:
+{
+ "app": "Period Tracker", "version": 1, "saved": "<date-time>",
+ "periods": [ {"start": "YYYY-MM-DD", "end": "YYYY-MM-DD" or null} ],
+ "days": { "YYYY-MM-DD": {"type": "good"|"pms"|"period", "tags": [...]} },
+ "custom_tags": { "good": [], "pms": [], "period": [ {"emoji","name"} ] }
+}
+Phone and PC do not sync live. Moving data = Back up on one,
+Restore/Import on the other (iCloud Drive makes this easy).
+
+
+7. TECHNICAL PLAN
+-----------------
+- Plain HTML + CSS + JavaScript. No frameworks, no build step.
+- Files (planned):
+    index.html            the app page
+    app.css               styles (same pink/rose look as the PC app)
+    app.js                screens, calendar, logging, backup
+    store.js              data + prediction model (port of the PC app's Store)
+    importers.js          Excel / CSV / backup import
+    sw.js                 service worker: saves the app for offline use
+    manifest.webmanifest  name, icon, full-screen setting
+    icons/                Home Screen icons
+- Storage: browser storage (localStorage) inside the installed app, with
+  a previous copy kept as a safety net. The app asks iOS to keep it as
+  persistent. About 10 KB per 100 periods.
+- Updates: sw.js keeps the version in use "pinned"; a newer copy waits
+  until I tap Update now. Bump VERSION in sw.js for every release.
+- Hosting: GitHub Pages on my own GitHub account (free, https).
+
+
+8. TEST PLAN
+------------
+1. Install from Safari > Share > Add to Home Screen.
+2. Airplane Mode on: app opens and works, entries are saved.
+3. Back up to Files, delete a few entries, Restore: everything is back.
+4. Restore a backup made by the PC app: same history shows up.
+5. Safari clearing test: add fake entries, then
+   Settings > Apps > Safari > Clear History and Website Data,
+   then open the app in Airplane Mode. Record what happens here:
+   Result: ______________________
+6. Close and reopen the app, restart the iPhone: data still there.
+7. iPad mini: layout looks right.
+
+
+9. DECISIONS (answered Dec 2026)
+--------------------------------
+- Greeting: keep "Hey Love~".
+- Tags: keep both "Craving" tags (🍫 and 🍔). They share one name, so
+  they light up together.
+- Passcode: none by default; optional 4-digit app lock in More.
+- Backup reminder: shown when a period is marked as ended.
+
+
+10. STATUS
+----------
+[x] Decided: iPhone web app (PWA), offline, data on device
+[x] Project summary written
+[x] Build the app (web version 1.0.0)
+[x] Tested in a browser at iPhone size: predictions identical to the PC
+    app (40 test cases), import (your Excel, CSV, backups), backup,
+    reminder, app lock, offline use, network block, manual updates
+[ ] Set up GitHub account + GitHub Pages
+[ ] Install on iPhone and run the test plan
