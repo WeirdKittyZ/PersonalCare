@@ -1,4 +1,4 @@
-/* Period Tracker (iPhone web app) - offline copy and manual updates.
+/* PersonalCare (iPhone web app) - offline copy and manual updates.
 
    - On install, saves every file of the app on the device.
    - The app always opens from that saved copy, never from the website.
@@ -7,7 +7,7 @@
    This file never touches the person's data. */
 'use strict';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const APP_CACHE = 'pt-app-' + VERSION;
 const META_CACHE = 'pt-meta';
 const PIN_URL = './__pinned_version__';

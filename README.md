@@ -49,11 +49,11 @@ It also works on iPad, and in any modern browser on a computer.
 
 **Excel and CSV format:** use one column called **Start** (the date each period started), plus either an **End** column (end dates) or a **Days** column (how many days it lasted). Dates like `2024-01-05`, `2024/01/05` or `05/01/2024` all work.
 
-The backup file is plain JSON, and it's the same format as the companion Period Tracker PC app, so backups move between the two:
+The backup file is plain JSON, and it's the same format as the companion PersonalCare PC app, so backups move between the two:
 
 ```json
 {
-  "app": "Period Tracker",
+  "app": "PersonalCare",
   "version": 1,
   "periods": [{ "start": "2026-11-14", "end": "2026-11-18" }],
   "days": { "2026-12-10": { "type": "pms", "tags": ["Cramps"] } },

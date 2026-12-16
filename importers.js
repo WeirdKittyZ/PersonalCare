@@ -1,7 +1,7 @@
-/* Period Tracker (iPhone web app) - importing old history.
+/* PersonalCare (iPhone web app) - importing old history.
    Reads files the person picks from the Files app. Everything happens on the
    device: files are never uploaded anywhere.
-   Supported: Period Tracker backups (.json), CSV, Excel (.xlsx). */
+   Supported: PersonalCare / Period Tracker backups (.json), CSV, Excel (.xlsx). */
 'use strict';
 
 // ---------------------------------------------------------------- dates in cells

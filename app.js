@@ -1,9 +1,9 @@
-/* Period Tracker (iPhone web app) - screens and actions.
+/* PersonalCare (iPhone web app) - screens and actions.
    Privacy: no network code anywhere in this app. The page's security rule
    (connect-src 'none' in index.html) also blocks any connection. */
 'use strict';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const META_KEY = 'pt_meta';
 const GREETING = '💕Hey Love~ 💖';
 const COPYRIGHT = '© 2026 WeirdKittyZ. Built with Anthropic Claude.';
@@ -344,7 +344,7 @@ function lastBackupText() {
 }
 
 async function backupNow() {
-  const name = `Period Tracker Backup ${ds(today())}.json`;
+  const name = `PersonalCare Backup ${ds(today())}.json`;
   const file = new File([JSON.stringify(store.toDict(), null, 1)], name, { type: 'application/json' });
   const done = () => { meta.lastBackup = today(); saveMeta(); render(); };
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -366,7 +366,7 @@ async function backupNow() {
 async function backupReminder() {
   const v = await ask('🌸 Period logged',
     `Good time for a backup.\n${lastBackupText()}.\n\nTap "Back up now", then choose "Save to Files" ` +
-    '(for example iCloud Drive › Period Tracker).',
+    '(for example iCloud Drive › PersonalCare).',
     [{ text: 'Later', value: false }, { text: 'Back up now', value: true, cls: 'primary' }]);
   if (v) backupNow();
 }
@@ -379,7 +379,7 @@ async function restoreBackup() {
     d = JSON.parse(await file.text());
     tmp = new Store(); tmp.fromDict(d);
   } catch (e) {
-    return info('Can\'t restore this file', 'This doesn\'t look like a Period Tracker backup file.\n\n' + e.message);
+    return info('Can\'t restore this file', 'This doesn\'t look like a PersonalCare backup file.\n\n' + e.message);
   }
   const ok = await confirmBox('Replace everything?',
     `Replace everything in the app with this backup?\n(${plural(tmp.periods.length, 'period')}, ` +

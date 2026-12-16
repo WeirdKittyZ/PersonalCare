@@ -1,6 +1,6 @@
 {
-  "name": "Period Tracker",
-  "short_name": "Period",
+  "name": "PersonalCare",
+  "short_name": "PersonalCare",
   "description": "A private, offline period and PMS tracker. Your data stays on this device.",
   "start_url": "./",
   "scope": "./",

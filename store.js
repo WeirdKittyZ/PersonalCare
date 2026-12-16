@@ -1,10 +1,10 @@
-/* Period Tracker (iPhone web app) - data and prediction.
+/* PersonalCare (iPhone web app) - data and prediction.
    A direct port of the Store class in period_tracker.py, so both apps
    read the same backup files and make the same predictions.
    All data is kept in this device's own storage. Nothing is sent anywhere. */
 'use strict';
 
-const APP_NAME = 'Period Tracker';
+const APP_NAME = 'PersonalCare';
 const DATA_KEY = 'pt_data';
 const PREV_KEY = 'pt_prev';
 
@@ -120,7 +120,7 @@ class Store {
 
   fromDict(d) {
     if (!d || typeof d !== 'object' || !Array.isArray(d.periods)) {
-      throw new Error('This is not a Period Tracker backup file.');
+      throw new Error('This is not a PersonalCare backup file.');
     }
     const periods = d.periods.map((p) => ({
       start: ds(dn(p.start)),
