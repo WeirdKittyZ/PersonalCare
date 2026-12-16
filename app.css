@@ -7,8 +7,9 @@
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-/* no zoom on double-tap (pinch-to-zoom still works) */
-html, body, button, input { touch-action: manipulation; }
+/* no zooming: the app behaves like a normal phone app (scrolling still works) */
+html, body { touch-action: pan-x pan-y; }
+button, input { touch-action: manipulation; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; font-size: 15px;
   -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
@@ -184,7 +185,7 @@ h2.title { font-size: 20px; margin: 4px 2px 12px; }
 #toast.show { opacity: .94; }
 
 @media (min-width: 600px) {
-  .cards { grid-template-columns: repeat(3, 1fr); }
+  .cards { grid-template-columns: repeat(4, 1fr); }
   .quick { grid-template-columns: repeat(4, 1fr); }
 }
 #lock .big { font-size: 44px; }

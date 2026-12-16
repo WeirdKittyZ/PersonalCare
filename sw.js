@@ -7,7 +7,7 @@
    This file never touches the person's data. */
 'use strict';
 
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const APP_CACHE = 'pt-app-' + VERSION;
 const META_CACHE = 'pt-meta';
 const PIN_URL = './__pinned_version__';

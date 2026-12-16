@@ -3,7 +3,7 @@
    (connect-src 'none' in index.html) also blocks any connection. */
 'use strict';
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 const META_KEY = 'pt_meta';
 const GREETING = '💕Hey Love~ 💖';
 const COPYRIGHT = '© 2026 WeirdKittyZ. Built with Anthropic Claude.';
@@ -784,8 +784,29 @@ function renderMore(scr) {
     'Private and offline. Nothing is sent over the internet.', h('br'), COPYRIGHT));
 }
 
+// ================================================================ no zooming
+// iPhone ignores the page's "no zoom" setting, so double-tap and pinch are stopped here.
+function blockZoom() {
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });   // pinch
+  }
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  let lastEnd = 0;                                       // double-tap
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastEnd < 350 && !e.target.closest('input, textarea, select')) {
+      e.preventDefault();
+      const b = e.target.closest('button');              // quick second tap on a button still counts
+      if (b && !b.disabled) b.click();
+    }
+    lastEnd = now;
+  }, { passive: false });
+  document.addEventListener('dblclick', (e) => e.preventDefault());
+}
+
 // ================================================================ start
 function start() {
+  blockZoom();
   loadMeta();
   try { store.load(); } catch (e) {
     info('Could not read your data', 'Your saved data could not be read. Restore a backup in More.\n\n' + e.message);
