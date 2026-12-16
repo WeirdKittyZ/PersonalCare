@@ -13,7 +13,7 @@ No account, no cloud, no tracking: everything you log stays on your own device.
 - **Calendar:** period, PMS and predicted days at a glance. Tap any day to log it, and swipe to change month.
 - **Tags:** log how you feel (cramps, cravings, acne, sleep and more), or make your own tags with any emoji.
 - **History:** every cycle with its length and the tags you logged. Tap one to edit or delete it.
-- **Smart prediction:** a likely date and range, which adapts when a cycle runs late and learns from your PMS days ([how it works](#how-the-prediction-works)).
+- **Smart prediction:** a likely date and range, which adapts when a cycle runs late and learns from your PMS days, plus a 6-month forecast on the calendar ([how it works](#how-the-prediction-works)).
 - **Backup & restore:** save a backup file to the Files app (for example iCloud Drive). You get a reminder each time a period ends.
 - **Import:** bring in old history from Excel (`.xlsx`), CSV or a backup file.
 - **Optional app lock:** a 4-digit passcode.
@@ -66,6 +66,8 @@ The backup file is plain JSON, and it's the same format as the companion Persona
 1. **Normal cycle:** the start of your last period plus your typical cycle length (the median of your last 12 cycles). The likely range comes from how much your last 24 cycles varied.
 2. **Later than usual:** once you pass the usual date, the app looks only at your past cycles that lasted at least as long as this one, and predicts from those.
 3. **PMS started:** the time from PMS to period is often steadier than the whole cycle. The app learns your own gap between the first PMS day and the period start, and moves the prediction towards it. It blends this with the calendar estimate until 6 cycles with PMS are logged, then it's fully PMS-based. If a PMS day is older than your usual gap, it's ignored.
+
+4. **Looking ahead:** the calendar shows your next 6 predicted periods. **Predicted (PMS)** days (light pink, dashed) are the next period when PMS is part of the prediction. **Predicted (cycle)** days (dashed outline) add your typical cycle each time, and move along when the next period moves. Later periods are drawn fainter, because they are less certain: one long cycle moves all the periods after it.
 
 Tap **Why?** on the Next Period card to see, in plain words, how the current date was worked out.
 

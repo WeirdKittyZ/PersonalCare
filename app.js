@@ -3,7 +3,7 @@
    (connect-src 'none' in index.html) also blocks any connection. */
 'use strict';
 
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.1.0';
 const META_KEY = 'pt_meta';
 const GREETING = '💕Hey Love~ 💖';
 const COPYRIGHT = '© 2026 WeirdKittyZ. Built with Anthropic Claude.';
@@ -634,7 +634,10 @@ function renderHome(scr) {
   if (s.basis) {
     next.prepend(h('button', { class: 'why', text: 'Why?' }));
     next.addEventListener('click', () => info('How this date was worked out', s.basis +
-      (s.pmsWeight ? '\n\n🌙 means PMS is part of this prediction.' : '')));
+      (s.pmsWeight ? '\n\n🌙 means PMS is part of this prediction.' : '') +
+      '\n\nThe calendar shows your next 6 predicted periods. "Predicted (PMS)" uses your PMS day; ' +
+      '"Predicted (cycle)" adds your typical cycle each time. Later ones are fainter because they are less ' +
+      'certain: one long cycle moves all the periods after it.'));
   }
   const n = s.pmsCycles;
   const pmsSub = s.pmsLead
@@ -682,10 +685,11 @@ function renderCalendar() {
     let cls = 'cal-day';
     if (typ === 'period') cls += ' period';
     else if (typ === 'pms') cls += ' pms';
-    else if (pred.has(d)) cls += ' pred';
+    else if (pred.has(d)) cls += pred.get(d).kind === 'pms' ? ' pred pred-pms' : ' pred pred-cycle';
     if (d === t) cls += ' today';
     if (d > t) cls += ' future';
     const b = h('button', { class: cls, text: String(ymd(d)[2]) });
+    if (typ === 'good' && pred.has(d)) b.style.opacity = String(FADE[Math.min(pred.get(d).k, FADE.length - 1)]);
     if (tags.length) b.append(h('span', { class: 'dot' }));
     if (d <= t) b.addEventListener('click', () => openDay(d));
     grid.append(b);
@@ -700,8 +704,8 @@ function renderCalendar() {
   });
   panel.append(grid, h('div', { class: 'legend' },
     h('span', {}, h('i', { class: 'lp' }), 'Period'), h('span', {}, h('i', { class: 'lm' }), 'PMS'),
-    h('span', {}, h('i', { class: 'lf' }), 'Predicted'), h('span', { text: '• has tags' }),
-    h('span', { text: 'Tap a day to log it' })));
+    h('span', {}, h('i', { class: 'lc' }), 'Predicted (cycle)'), h('span', {}, h('i', { class: 'lf' }), 'Predicted (PMS)'),
+    h('span', { text: '• has tags · fainter = further ahead · tap a day to log it' })));
   return panel;
 }
 

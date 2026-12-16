@@ -325,13 +325,28 @@ class Store {
     return s;
   }
 
-  predictedDays() {
+  // Upcoming predicted periods, nearest first: {start, days, kind, k}.
+  // kind "pms" = the next period, worked out with PMS; "cycle" = typical cycle only.
+  // k = 0 for the next period, 1 for the one after, ... (later ones are drawn fainter).
+  forecast() {
     const s = this.stats();
-    const out = new Set();
-    if (s.next === null || this.ongoing()) return out;
-    const start = Math.max(s.next, today());
+    if (s.next === null || !s.cycle) return [];
+    let first = Math.max(s.next, today());
+    if (this.ongoing()) first = Math.max(first, today() + 1);
     const n = s.pdays || 5;
-    for (let k = 0; k < n; k++) out.add(start + k);
+    const kind0 = s.pmsWeight > 0 ? 'pms' : 'cycle';
+    const out = [];
+    for (let k = 0; k < Store.FORECAST; k++) {
+      out.push({ start: first + k * s.cycle, days: n, kind: k === 0 ? kind0 : 'cycle', k });
+    }
+    return out;
+  }
+
+  predictedDays() {                    // every predicted day -> {kind, k}, for the calendar
+    const out = new Map();
+    for (const f of this.forecast()) {
+      for (let j = 0; j < f.days; j++) if (!out.has(f.start + j)) out.set(f.start + j, { kind: f.kind, k: f.k });
+    }
     return out;
   }
 
@@ -368,3 +383,5 @@ class Store {
   }
 }
 Store.PMS_FULL = 6;    // cycles with PMS logged before PMS fully drives the prediction
+Store.FORECAST = 6;    // how many upcoming periods the calendar shows (about 6 months)
+const FADE = [1, 0.8, 0.66, 0.54, 0.44, 0.36];   // predicted periods fade further ahead
