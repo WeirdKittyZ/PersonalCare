@@ -3,7 +3,7 @@
    (connect-src 'none' in index.html) also blocks any connection. */
 'use strict';
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const META_KEY = 'pt_meta';
 const GREETING = '💕Hey Love~ 💖';
 const COPYRIGHT = '© 2026 WeirdKittyZ. Built with Anthropic Claude.';

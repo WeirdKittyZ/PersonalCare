@@ -15,7 +15,10 @@ input, select { font: inherit; font-size: 16px; }     /* 16px stops iPhone zoomi
 .hidden { display: none !important; }
 
 #app { min-height: 100%; }
-#screen { padding: calc(var(--safe-top) + 14px) 14px calc(var(--safe-bottom) + 86px); max-width: 720px; margin: 0 auto; }
+#screen { padding: calc(var(--safe-top) + 34px) 14px calc(var(--safe-bottom) + 86px); max-width: 720px; margin: 0 auto; }
+
+/* ---------- solid strip behind the iPhone status bar, so the system's blur there has nothing to blur */
+#topcover { position: fixed; top: 0; left: 0; right: 0; height: calc(var(--safe-top) + 6px); background: var(--bg); z-index: 9; }
 
 /* ---------- bottom tabs */
 #tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgba(252, 251, 250, .96);
