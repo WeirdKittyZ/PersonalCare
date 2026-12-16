@@ -3,7 +3,7 @@
    (connect-src 'none' in index.html) also blocks any connection. */
 'use strict';
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const META_KEY = 'pt_meta';
 const GREETING = '💕Hey Love~ 💖';
 const COPYRIGHT = '© 2026 WeirdKittyZ. Built with Anthropic Claude.';
@@ -116,7 +116,7 @@ function periodStarted() {
     store.save();
   });
   render();
-  toast('🩸 Period started today');
+  toast('😑 Period started today');
 }
 
 function periodEnded() {
@@ -126,7 +126,7 @@ function periodEnded() {
   }
   const before = on.start;
   safely(() => { on.end = ds(today()); store.save(); });
-  toast('✅ Period ended today');
+  toast('😄 Period ended today');
   afterChange(before);
 }
 
@@ -643,14 +643,14 @@ function renderHome(scr) {
   scr.append(h('div', { class: 'cards' },
     next,
     card('🟢 Current Cycle', cur ? `Day ${cur.length}` : '—', cur ? `started ${nice(cur.start)}` : 'log your first period'),
-    card('🕒 Typical Cycle', s.cycle ? `${s.cycle} days` : '—', 'median of last 12'),
+    card('🕖 Typical Cycle', s.cycle ? `${s.cycle} days` : '—', 'median of last 12'),
     card('🩸 Typical Period', s.pdays ? `${s.pdays} days` : '—', 'median of last 12'),
     card('🌙 PMS Usually Starts', s.pmsLead ? `~${s.pmsLead} days` : '—', pmsSub, 'pmscard')));
 
   scr.append(h('div', { class: 'quick' },
-    h('button', { class: 'btn primary', text: '🩸 Period Started Today', onclick: periodStarted }),
-    h('button', { class: 'btn', text: '✅ Period Ended Today', onclick: periodEnded }),
-    h('button', { class: 'btn pms', text: '🌙 PMS Today', onclick: pmsToday }),
+    h('button', { class: 'btn primary', text: '😑 Period Started Today', onclick: periodStarted }),
+    h('button', { class: 'btn', text: '😄 Period Ended Today', onclick: periodEnded }),
+    h('button', { class: 'btn pms', text: '😠 PMS Today', onclick: pmsToday }),
     h('button', { class: 'btn', text: '➕ Add Past Period', onclick: addPast })));
 
   scr.append(renderCalendar());
