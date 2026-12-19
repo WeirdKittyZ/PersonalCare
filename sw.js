@@ -7,12 +7,12 @@
    This file never touches the person's data. */
 'use strict';
 
-const VERSION = '1.1.2';
+const VERSION = '1.2.0';
 const APP_CACHE = 'pt-app-' + VERSION;
 const META_CACHE = 'pt-meta';
 const PIN_URL = './__pinned_version__';
 const FILES = [
-  './', './index.html', './app.css', './store.js', './importers.js', './app.js',
+  './', './index.html', './app.css', './i18n.js', './store.js', './importers.js', './app.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-maskable-512.png',
 ];

@@ -3,9 +3,9 @@
    (connect-src 'none' in index.html) also blocks any connection. */
 'use strict';
 
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.2.0';
 const META_KEY = 'pt_meta';
-const GREETING = '💕Hey Love~ 💖';
+// The greeting and all other text are in i18n.js.
 const COPYRIGHT = '© 2026 WeirdKittyZ. Built with Anthropic Claude.';
 const LOCK_AFTER_MS = 60 * 1000;      // lock again after 1 minute in the background
 
@@ -30,7 +30,6 @@ function h(tag, props, ...kids) {
   return el;
 }
 const $ = (sel) => document.querySelector(sel);
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function loadMeta() {
   try { meta = JSON.parse(localStorage.getItem(META_KEY) || '{}') || {}; } catch (e) { meta = {}; }
@@ -74,9 +73,9 @@ function ask(title, msg, buttons) {    // -> Promise with the chosen button's va
     });
   });
 }
-const info = (title, msg) => ask(title, msg, [{ text: 'OK', value: true, cls: 'primary' }]);
-const confirmBox = (title, msg, okText = 'OK', cls = 'primary') =>
-  ask(title, msg, [{ text: 'Cancel', value: false }, { text: okText, value: true, cls }]);
+const info = (title, msg) => ask(title, msg, [{ text: tr('ok'), value: true, cls: 'primary' }]);
+const confirmBox = (title, msg, okText = tr('ok'), cls = 'primary') =>
+  ask(title, msg, [{ text: tr('cancel'), value: false }, { text: okText, value: true, cls }]);
 
 function pickFile() {                  // opens the iPhone Files picker
   return new Promise((resolve) => {
@@ -89,7 +88,7 @@ function pickFile() {                  // opens the iPhone Files picker
 
 function safely(fn) {                  // run a change; explain storage problems in plain words
   try { return fn(); } catch (e) {
-    info('Could not save', 'Your iPhone did not let the app save this change.\n\n' + e.message);
+    info(tr('couldNotSave'), tr('couldNotSaveMsg') + '\n\n' + e.message);
     return undefined;
   }
 }
@@ -107,8 +106,8 @@ const ongoingStart = () => (store.ongoing() ? store.ongoing().start : null);
 
 function periodStarted() {
   const t = today(), on = store.ongoing();
-  if (on) return info('Already started', `Your period is already logged as started on ${slash(dn(on.start))}.`);
-  if (store.periodIndexOn(t) !== null) return info('Already logged', 'Today is already a period day.');
+  if (on) return info(tr('alreadyStarted'), tr('alreadyStartedMsg', { date: slash(dn(on.start)) }));
+  if (store.periodIndexOn(t) !== null) return info(tr('alreadyLogged'), tr('alreadyLoggedMsg'));
   safely(() => {
     store.periods.push({ start: ds(t), end: null });
     const rec = store.days[ds(t)];
@@ -116,23 +115,23 @@ function periodStarted() {
     store.save();
   });
   render();
-  toast('😑 Period started today');
+  toast(tr('toastStarted'));
 }
 
 function periodEnded() {
   const on = store.ongoing();
   if (!on) {
-    return info('No period in progress', 'To change past dates, tap the period in History and choose Edit.');
+    return info(tr('noPeriod'), tr('noPeriodMsg'));
   }
   const before = on.start;
   safely(() => { on.end = ds(today()); store.save(); });
-  toast('😄 Period ended today');
+  toast(tr('toastEnded'));
   afterChange(before);
 }
 
 function pmsToday() {
   if (store.periodIndexOn(today()) !== null) {
-    info('Period day', 'Today is logged as a period day.').then(() => openDay(today()));
+    info(tr('periodDay'), tr('periodDayMsg')).then(() => openDay(today()));
     return;
   }
   openDay(today(), 'pms');
@@ -140,11 +139,11 @@ function pmsToday() {
 
 function checkPeriod(s, e, skip) {
   const end = e === null ? today() : e;
-  if (end < s) return 'The end date is before the start date.';
+  if (end < s) return tr('errEndBefore');
   if (e === null && store.periods.some((p, i) => i !== skip && dn(p.start) > s)) {
-    return 'Only the most recent period can be "still going".';
+    return tr('errOnlyRecent');
   }
-  if (store.overlaps(s, end, skip)) return 'Those dates overlap another period in your history.';
+  if (store.overlaps(s, end, skip)) return tr('errOverlap');
   return null;
 }
 
@@ -162,13 +161,13 @@ function periodSheet(title, start, end, ongoing) {   // -> Promise [start, end|n
       go.addEventListener('change', () => { ei.disabled = go.checked; });
       const err = h('p', { class: 'muted' });
       s.append(h('h3', { text: title }),
-        h('label', { class: 'field', text: 'Start date' }), si,
-        h('label', { class: 'field', text: 'End date' }), ei,
-        h('label', { class: 'check' }, go, 'Still going (no end date yet)'), err,
+        h('label', { class: 'field', text: tr('startDate') }), si,
+        h('label', { class: 'field', text: tr('endDate') }), ei,
+        h('label', { class: 'check' }, go, tr('stillGoing')), err,
         h('div', { class: 'actions' },
-          h('button', { class: 'btn', text: 'Cancel', onclick: () => { close(); done = true; resolve(null); } }),
-          h('button', { class: 'btn primary', text: 'Save', onclick: () => {
-            if (!si.value || (!go.checked && !ei.value)) { err.textContent = 'Please pick the dates.'; return; }
+          h('button', { class: 'btn', text: tr('cancel'), onclick: () => { close(); done = true; resolve(null); } }),
+          h('button', { class: 'btn primary', text: tr('save'), onclick: () => {
+            if (!si.value || (!go.checked && !ei.value)) { err.textContent = tr('pickDates'); return; }
             close(); done = true;
             resolve([dn(si.value), go.checked ? null : dn(ei.value)]);
           } })));
@@ -179,30 +178,30 @@ function periodSheet(title, start, end, ongoing) {   // -> Promise [start, end|n
 }
 
 async function addPast() {
-  const v = await periodSheet('Add a Past Period');
+  const v = await periodSheet(tr('addPastTitle'));
   if (!v) return;
   const err = checkPeriod(v[0], v[1], null);
-  if (err) return info('Can\'t add this period', err);
+  if (err) return info(tr('cantAdd'), err);
   safely(() => { store.periods.push({ start: ds(v[0]), end: v[1] === null ? null : ds(v[1]) }); store.save(); });
   render();
-  toast('Period added');
+  toast(tr('toastAdded'));
 }
 
 async function editPeriod(i) {
   const p = store.periods[i];
   const before = ongoingStart();
-  const v = await periodSheet('Edit Period', dn(p.start), p.end ? dn(p.end) : null, p.end === null);
+  const v = await periodSheet(tr('editTitle'), dn(p.start), p.end ? dn(p.end) : null, p.end === null);
   if (!v) return;
   const err = checkPeriod(v[0], v[1], i);
-  if (err) return info('Can\'t save these dates', err);
+  if (err) return info(tr('cantSaveDates'), err);
   safely(() => { p.start = ds(v[0]); p.end = v[1] === null ? null : ds(v[1]); store.save(); });
   afterChange(before);
 }
 
 async function deletePeriod(i) {
   const p = store.periods[i];
-  const ok = await confirmBox('Delete period?',
-    `Delete the period that started ${slash(dn(p.start))}?\nTags logged on days stay.`, 'Delete', 'danger');
+  const ok = await confirmBox(tr('deleteTitle'),
+    tr('deleteMsg', { date: slash(dn(p.start)) }), tr('delete'), 'danger');
   if (!ok) return;
   safely(() => { store.periods.splice(i, 1); store.save(); });
   render();
@@ -218,13 +217,13 @@ function openDay(d, forceType) {
     const seg = h('div', { class: 'seg' });
     const groupsBox = h('div');
     const segBtns = {};
-    for (const [k, txt] of [['good', '🌿 Good Day'], ['pms', '🌙 PMS'], ['period', '🩸 Period']]) {
+    for (const [k, txt] of [['good', tr('segGood')], ['pms', tr('segPms')], ['period', tr('segPeriod')]]) {
       segBtns[k] = h('button', { class: k, text: txt, onclick: () => { typ = k; paint(); } });
       seg.append(segBtns[k]);
     }
 
     function chip(g, t) {
-      const b = h('button', { class: 'chip ' + g, text: `${t.emoji} ${t.name}` });
+      const b = h('button', { class: 'chip ' + g, text: `${t.emoji} ${tagLabel(t.name)}` });
       b.dataset.name = t.name;
       let pressTimer = null, longPressed = false;
       if (!store.isDefault(t.name)) {   // long-press a custom tag to remove it from the list
@@ -232,8 +231,7 @@ function openDay(d, forceType) {
           longPressed = false;
           pressTimer = setTimeout(async () => {
             longPressed = true;
-            const ok = await confirmBox('Remove tag?', `Remove "${t.name}" from the tag list?\n` +
-              'Days already logged with it keep it.', 'Remove', 'danger');
+            const ok = await confirmBox(tr('removeTag'), tr('removeTagMsg', { name: t.name }), tr('remove'), 'danger');
             if (ok) { safely(() => store.removeCustom(g, t.name)); selected.delete(t.name); build(); }
           }, 550);
         };
@@ -254,12 +252,12 @@ function openDay(d, forceType) {
     function build() {
       groupsBox.innerHTML = '';
       for (const g of ['good', 'pms', 'period']) {
-        const note = g === 'good' ? '  (any day: log other conditions)' : '';
-        groupsBox.append(h('div', { class: 'group-title', text: GROUP_TITLES[g] + note }));
+        const note = g === 'good' ? tr('goodNote') : '';
+        groupsBox.append(h('div', { class: 'group-title', text: tr('group_' + g) + note }));
         const wrap = h('div', { class: 'chipwrap' });
         wrap.dataset.group = g;
         for (const t of store.tagList(g)) wrap.append(chip(g, t));
-        wrap.append(h('button', { class: 'chip add', text: '➕ Custom Tag', onclick: () => addCustomTag(g) }));
+        wrap.append(h('button', { class: 'chip add', text: tr('customTagBtn'), onclick: () => addCustomTag(g) }));
         groupsBox.append(wrap);
       }
       paint();
@@ -275,21 +273,21 @@ function openDay(d, forceType) {
         }
       }
       hint.textContent = {
-        good: 'A normal day. You can still log other conditions below.',
-        pms: 'Marked as a PMS day (yellow on the calendar).',
-        period: 'Marked as a period day. Days next to an existing period join it.',
+        good: tr('hintGood'),
+        pms: tr('hintPms'),
+        period: tr('hintPeriod'),
       }[typ];
     }
 
     function addCustomTag(g) {
       openSheet((s2, close2) => {
         let emoji = '🔥';
-        const name = h('input', { type: 'text', placeholder: 'e.g. Back Pain', maxlength: '30' });
-        const own = h('input', { type: 'text', placeholder: 'or type any emoji', maxlength: '8' });
+        const name = h('input', { type: 'text', placeholder: tr('egBackPain'), maxlength: '30' });
+        const own = h('input', { type: 'text', placeholder: tr('ownEmoji'), maxlength: '8' });
         const preview = h('span', { class: `chip on ${g}` });
         const grid = h('div', { class: 'emojis' });
         const upd = () => {
-          preview.textContent = `${emoji} ${name.value.trim() || 'Tag Name'}`;
+          preview.textContent = `${emoji} ${name.value.trim() || tr('tagNamePh')}`;
           for (const b of grid.children) b.classList.toggle('on', b.textContent === emoji);
         };
         for (const e of EMOJI_CHOICES) {
@@ -297,17 +295,17 @@ function openDay(d, forceType) {
         }
         name.addEventListener('input', upd);
         own.addEventListener('input', () => { if (own.value.trim()) { emoji = own.value.trim(); upd(); } });
-        s2.append(h('h3', { text: `New tag for ${GROUP_TITLES[g]}` }),
-          h('label', { class: 'field', text: 'Name' }), name,
-          h('label', { class: 'field', text: 'Pick an emoji' }), grid, own,
-          h('label', { class: 'field', text: 'Preview' }), preview,
+        s2.append(h('h3', { text: tr('newTagFor', { group: tr('group_' + g) }) }),
+          h('label', { class: 'field', text: tr('name') }), name,
+          h('label', { class: 'field', text: tr('pickEmoji') }), grid, own,
+          h('label', { class: 'field', text: tr('preview') }), preview,
           h('div', { class: 'actions' },
-            h('button', { class: 'btn', text: 'Cancel', onclick: close2 }),
-            h('button', { class: 'btn primary', text: 'Add Tag', onclick: () => {
+            h('button', { class: 'btn', text: tr('cancel'), onclick: close2 }),
+            h('button', { class: 'btn primary', text: tr('addTag'), onclick: () => {
               const n = name.value.trim();
-              if (!n) return info('Name needed', 'Please type a name for the tag.');
+              if (!n) return info(tr('nameNeeded'), tr('nameNeededMsg'));
               const ok = safely(() => store.addCustom(g, emoji, n));
-              if (!ok) return info('Tag exists', `A tag called "${n}" already exists.`);
+              if (!ok) return info(tr('tagExists'), tr('tagExistsMsg', { name: n }));
               selected.add(n); close2(); build();
             } })));
         upd();
@@ -316,8 +314,8 @@ function openDay(d, forceType) {
 
     s.append(h('h3', { text: longDate(d) }), seg, hint, groupsBox,
       h('div', { class: 'actions' },
-        h('button', { class: 'btn', text: 'Cancel', onclick: close }),
-        h('button', { class: 'btn primary', text: 'Save', onclick: () => {
+        h('button', { class: 'btn', text: tr('cancel'), onclick: close }),
+        h('button', { class: 'btn primary', text: tr('save'), onclick: () => {
           const allowed = new Set();
           for (const g of ['good', typ]) for (const t of store.tagList(g)) allowed.add(t.name);
           const out = [];
@@ -328,7 +326,7 @@ function openDay(d, forceType) {
           }
           const before = ongoingStart();
           const err = safely(() => store.setDay(d, typ, out));
-          if (err) return info('Can\'t change this day', err);
+          if (err) return info(tr('cantChangeDay'), err);
           close();
           afterChange(before);
         } })));
@@ -338,9 +336,9 @@ function openDay(d, forceType) {
 
 // ================================================================ backup, restore, import
 function lastBackupText() {
-  if (!meta.lastBackup) return 'Never backed up';
+  if (!meta.lastBackup) return tr('neverBackedUp');
   const n = today() - meta.lastBackup;
-  return n <= 0 ? 'Last backup: today' : n === 1 ? 'Last backup: yesterday' : `Last backup: ${n} days ago`;
+  return n <= 0 ? tr('lastBackupToday') : n === 1 ? tr('lastBackupYesterday') : tr('lastBackupDays', { n });
 }
 
 async function backupNow() {
@@ -350,24 +348,22 @@ async function backupNow() {
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });   // iPhone: choose "Save to Files"
-      done(); toast('💾 Backup saved');
+      done(); toast(tr('backupSaved'));
     } catch (e) {
-      if (e.name !== 'AbortError') info('Backup not saved', e.message);
+      if (e.name !== 'AbortError') info(tr('backupNotSaved'), e.message);
     }
   } else {                                        // computers: download the file
     const url = URL.createObjectURL(file);
     const a = h('a', { href: url, download: name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    done(); toast('💾 Backup downloaded');
+    done(); toast(tr('backupDownloaded'));
   }
 }
 
 async function backupReminder() {
-  const v = await ask('🌸 Period logged',
-    `Good time for a backup.\n${lastBackupText()}.\n\nTap "Back up now", then choose "Save to Files" ` +
-    '(for example iCloud Drive › PersonalCare).',
-    [{ text: 'Later', value: false }, { text: 'Back up now', value: true, cls: 'primary' }]);
+  const v = await ask(tr('periodLogged'), tr('reminderMsg', { last: lastBackupText() }),
+    [{ text: tr('later'), value: false }, { text: tr('backUpNow'), value: true, cls: 'primary' }]);
   if (v) backupNow();
 }
 
@@ -379,44 +375,43 @@ async function restoreBackup() {
     d = JSON.parse(await file.text());
     tmp = new Store(); tmp.fromDict(d);
   } catch (e) {
-    return info('Can\'t restore this file', 'This doesn\'t look like a PersonalCare backup file.\n\n' + e.message);
+    return info(tr('cantRestore'), tr('notBackupLooks') + '\n\n' + e.message);
   }
-  const ok = await confirmBox('Replace everything?',
-    `Replace everything in the app with this backup?\n(${plural(tmp.periods.length, 'period')}, ` +
-    `${plural(Object.keys(tmp.days).length, 'logged day')})\n\nTip: back up your current data first if you're not sure.`,
-    'Replace', 'danger');
+  const ok = await confirmBox(tr('replaceAll'),
+    tr('replaceAllMsg', { n: tmp.periods.length, m: Object.keys(tmp.days).length }),
+    tr('replace'), 'danger');
   if (!ok) return;
   safely(() => { store.fromDict(d); store.save(); });
   render();
-  toast('♻️ Backup restored');
+  toast(tr('restoredToast'));
 }
 
 async function importHistory() {
   const file = await pickFile();
   if (!file) return;
   let res;
-  try { res = await importHistoryFile(file); } catch (e) { return info('Could not read that file', e.message); }
+  try { res = await importHistoryFile(file); } catch (e) { return info(tr('couldNotRead'), e.message); }
   const ranges = res.ranges;
   const fresh = ranges.filter(([s, e]) => !store.overlaps(s, e));
   const skipped = ranges.length - fresh.length;
-  let msg = `Found ${plural(ranges.length, 'period')}, from ${slash(ranges[0][0])} to ${slash(ranges[ranges.length - 1][0])}.`;
+  let msg = tr('foundMsg', { n: ranges.length, d1: slash(ranges[0][0]), d2: slash(ranges[ranges.length - 1][0]) });
   if (res.notes.length) msg += '\n\n' + res.notes.join('\n');
   let choice;
   if (store.periods.length) {
-    msg += `\n\nAdd: adds ${fresh.length} new period(s)` + (skipped ? `, skips ${skipped} that overlap ones you already have.` : '.') +
-           '\nReplace: your current periods are swapped for these (day tags are kept).';
-    choice = await ask('Import period history', msg, [
-      { text: 'Add to my history', value: 'add', cls: 'primary' },
-      { text: 'Replace my history', value: 'replace', cls: 'danger' },
-      { text: 'Cancel', value: null }]);
+    msg += '\n\n' + (skipped ? tr('addSkip', { n: fresh.length, m: skipped }) : tr('addOnly', { n: fresh.length })) +
+           '\n' + tr('replaceExplain');
+    choice = await ask(tr('importTitle'), msg, [
+      { text: tr('addToHistory'), value: 'add', cls: 'primary' },
+      { text: tr('replaceHistory'), value: 'replace', cls: 'danger' },
+      { text: tr('cancel'), value: null }]);
   } else {
-    choice = await ask('Import period history', msg, [
-      { text: 'Cancel', value: null }, { text: 'Import', value: 'add', cls: 'primary' }]);
+    choice = await ask(tr('importTitle'), msg, [
+      { text: tr('cancel'), value: null }, { text: tr('import'), value: 'add', cls: 'primary' }]);
   }
   if (!choice) return;
   let n;
   if (choice === 'add') {
-    if (!fresh.length) return info('Nothing to add', 'Every period in the file is already in your history.');
+    if (!fresh.length) return info(tr('nothingToAdd'), tr('nothingToAddMsg'));
     safely(() => { for (const [s, e] of fresh) store.periods.push({ start: ds(s), end: ds(e) }); store.save(); });
     n = fresh.length;
   } else {
@@ -424,7 +419,7 @@ async function importHistory() {
     n = ranges.length;
   }
   render();
-  info('Imported', `Imported ${plural(n, 'period')}.`);
+  info(tr('imported'), tr('importedMsg', { n }));
 }
 
 // ================================================================ optional app lock
@@ -444,7 +439,7 @@ function showLock() {
   const dots = h('div', { class: 'dots' }, [0, 1, 2, 3].map(() => h('i')));
   const err = h('div', { class: 'err' });
   const lock = h('div', { id: 'lock' }, h('div', { text: '🌸', class: 'big' }),
-    h('h2', { text: 'Enter passcode' }), dots, err);
+    h('h2', { text: tr('enterPasscode') }), dots, err);
   const paint = () => [...dots.children].forEach((d, i) => d.classList.toggle('f', i < entered.length));
   const press = async (k) => {
     if (entered.length >= 4) return;
@@ -452,13 +447,13 @@ function showLock() {
     if (entered.length === 4) {
       const ok = (await hashPin(entered, meta.lock.salt)) === meta.lock.hash;
       if (ok) { lock.remove(); return; }
-      err.textContent = 'Wrong passcode'; dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
+      err.textContent = tr('wrongPasscode'); dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
       entered = ''; setTimeout(paint, 150);
     }
   };
   const pad = h('div', { class: 'pad' });
   for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9']) pad.append(h('button', { text: k, onclick: () => press(k) }));
-  pad.append(h('button', { class: 'plain', text: 'Forgot?', onclick: forgotPin }),
+  pad.append(h('button', { class: 'plain', text: tr('forgot'), onclick: forgotPin }),
     h('button', { text: '0', onclick: () => press('0') }),
     h('button', { class: 'plain', text: '⌫', onclick: () => { entered = entered.slice(0, -1); paint(); } }));
   lock.append(pad);
@@ -466,12 +461,9 @@ function showLock() {
 }
 
 async function forgotPin() {
-  const ok = await confirmBox('Forgot your passcode?',
-    'The passcode can\'t be recovered. You can reset the app: this ERASES all data on this phone ' +
-    'and removes the passcode. Afterwards, restore your latest backup from Files.', 'Erase and reset', 'danger');
+  const ok = await confirmBox(tr('forgotTitle'), tr('forgotMsg'), tr('eraseReset'), 'danger');
   if (!ok) return;
-  const sure = await confirmBox('Are you sure?', 'All periods and logged days on this phone will be deleted.',
-    'Yes, erase everything', 'danger');
+  const sure = await confirmBox(tr('areYouSure'), tr('areYouSureMsg'), tr('yesErase'), 'danger');
   if (!sure) return;
   localStorage.removeItem(DATA_KEY); localStorage.removeItem(PREV_KEY);
   meta = {}; saveMeta();
@@ -484,15 +476,15 @@ function pinSheet(title, note) {       // -> Promise "1234" or null
   return new Promise((resolve) => {
     let done = false;
     openSheet((s, close) => {
-      const a = h('input', { type: 'password', inputmode: 'numeric', maxlength: '4', placeholder: '4 digits', autocomplete: 'off' });
-      const b = h('input', { type: 'password', inputmode: 'numeric', maxlength: '4', placeholder: 'Same 4 digits again', autocomplete: 'off' });
+      const a = h('input', { type: 'password', inputmode: 'numeric', maxlength: '4', placeholder: tr('pin4'), autocomplete: 'off' });
+      const b = h('input', { type: 'password', inputmode: 'numeric', maxlength: '4', placeholder: tr('pinAgain'), autocomplete: 'off' });
       const err = h('p', { class: 'muted' });
       s.append(h('h3', { text: title }), h('p', { text: note }), a, h('div', { class: 'field' }), b, err,
         h('div', { class: 'actions' },
-          h('button', { class: 'btn', text: 'Cancel', onclick: () => { done = true; close(); resolve(null); } }),
-          h('button', { class: 'btn primary', text: 'Set passcode', onclick: () => {
-            if (!/^\d{4}$/.test(a.value)) { err.textContent = 'Please use exactly 4 digits.'; return; }
-            if (a.value !== b.value) { err.textContent = 'The two passcodes are different.'; return; }
+          h('button', { class: 'btn', text: tr('cancel'), onclick: () => { done = true; close(); resolve(null); } }),
+          h('button', { class: 'btn primary', text: tr('setPasscode'), onclick: () => {
+            if (!/^\d{4}$/.test(a.value)) { err.textContent = tr('pinExact'); return; }
+            if (a.value !== b.value) { err.textContent = tr('pinDiff'); return; }
             done = true; close(); resolve(a.value);
           } })));
       const obs = new MutationObserver(() => { if (!s.isConnected) { obs.disconnect(); if (!done) resolve(null); } });
@@ -504,28 +496,25 @@ function pinSheet(title, note) {       // -> Promise "1234" or null
 
 async function lockSettings() {
   if (!lockAvailable()) {
-    return info('Not available here', 'The app lock needs the app to be opened from its https:// address (as installed on your iPhone).');
+    return info(tr('notAvailable'), tr('notAvailableMsg'));
   }
   if (!meta.lock) {
-    const pin = await pinSheet('Turn on app lock',
-      'The app will ask for this passcode when you open it, and after 1 minute in the background.\n\n' +
-      'This keeps casual eyes out. It does not encrypt your data. If you forget it, the only way back in is to ' +
-      'erase the app\'s data and restore a backup.');
+    const pin = await pinSheet(tr('lockTurnOn'), tr('lockTurnOnMsg'));
     if (!pin) return;
     const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
     meta.lock = { salt, hash: await hashPin(pin, salt) };
-    saveMeta(); render(); toast('🔒 App lock on');
+    saveMeta(); render(); toast(tr('lockOnToast'));
   } else {
-    const v = await ask('App lock is on', 'Change or turn off the passcode?', [
-      { text: 'Change passcode', value: 'change' }, { text: 'Turn off', value: 'off', cls: 'danger' },
-      { text: 'Cancel', value: null }]);
+    const v = await ask(tr('lockIsOn'), tr('lockIsOnMsg'), [
+      { text: tr('changePin'), value: 'change' }, { text: tr('turnOff'), value: 'off', cls: 'danger' },
+      { text: tr('cancel'), value: null }]);
     if (!v) return;
-    if (v === 'off') { meta.lock = null; saveMeta(); render(); toast('🔓 App lock off'); return; }
-    const pin = await pinSheet('New passcode', 'Choose a new 4-digit passcode.');
+    if (v === 'off') { meta.lock = null; saveMeta(); render(); toast(tr('lockOffToast')); return; }
+    const pin = await pinSheet(tr('newPin'), tr('newPinMsg'));
     if (!pin) return;
     const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
     meta.lock = { salt, hash: await hashPin(pin, salt) };
-    saveMeta(); toast('🔒 Passcode changed');
+    saveMeta(); toast(tr('pinChanged'));
   }
 }
 
@@ -551,11 +540,11 @@ async function refreshUpdateStatus() {
 
 async function checkForUpdate() {
   if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) {
-    return info('Updates', 'Updates work once the app is installed from its https:// address.');
+    return info(tr('updates'), tr('updatesMsg'));
   }
-  if (!navigator.onLine) return info('You\'re offline', 'Connect to the internet to check for an update.');
+  if (!navigator.onLine) return info(tr('offline'), tr('offlineMsg'));
   if (!ui.updateReady) {
-    toast('Checking…');
+    toast(tr('checking'));
     try {
       const reg = await navigator.serviceWorker.getRegistration();
       await reg.update();
@@ -567,13 +556,12 @@ async function checkForUpdate() {
         });
       }
     } catch (e) {
-      return info('Could not check', 'The update check didn\'t work. Try again later.\n\n' + e.message);
+      return info(tr('couldNotCheck'), tr('couldNotCheckMsg') + '\n\n' + e.message);
     }
     await refreshUpdateStatus();
   }
-  if (!ui.updateReady) return info('Up to date', `You have the latest version (${ui.pinned || APP_VERSION}).`);
-  const ok = await confirmBox('Update available', `Version ${ui.updateReady} is ready. Update now?\n` +
-    'Your data is not touched by updates.', 'Update now');
+  if (!ui.updateReady) return info(tr('upToDate'), tr('upToDateMsg', { v: ui.pinned || APP_VERSION }));
+  const ok = await confirmBox(tr('updateAvail'), tr('updateAvailMsg', { v: ui.updateReady }), tr('updateNow'));
   if (!ok) return;
   await swMessage('apply-update');
   location.reload();
@@ -583,7 +571,10 @@ async function checkForUpdate() {
 function render() {
   const scr = $('#screen');
   scr.innerHTML = '';
-  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === ui.tab);
+  for (const b of document.querySelectorAll('#tabs button')) {
+    b.classList.toggle('on', b.dataset.tab === ui.tab);
+    b.lastChild.textContent = tr('tab_' + b.dataset.tab);
+  }
   if (ui.tab === 'home') renderHome(scr);
   else if (ui.tab === 'history') renderHistory(scr);
   else renderMore(scr);
@@ -597,64 +588,62 @@ function card(title, value, sub, cls) {
 function renderHome(scr) {
   const t = today();
   scr.append(h('div', { class: 'hello' },
-    h('div', {}, h('h1', { text: GREETING }), h('div', { class: 'date', text: longDate(t) }))));
+    h('div', {}, h('h1', { text: tr('greeting') }), h('div', { class: 'date', text: longDate(t) }))));
 
   if (!store.periods.length) {
-    scr.append(h('div', { class: 'banner' }, 'Add your first period, or import your history in More.',
-      h('button', { class: 'btn small', text: 'Import', onclick: () => { ui.tab = 'more'; render(); } })));
+    scr.append(h('div', { class: 'banner' }, tr('firstBanner'),
+      h('button', { class: 'btn small', text: tr('import'), onclick: () => { ui.tab = 'more'; render(); } })));
   }
 
   const s = store.stats();
   const cur = s.current;
   // next period card
-  let nv = '—', nsub = 'needs a few periods';
+  let nv = '—', nsub = tr('needsPeriods');
   if (s.next !== null) {
     const [lo, hi] = s.range;
     let rng = null;
     if (hi !== null && hi !== lo) {
       const [ly, lm] = ymd(lo), [hy, hm] = ymd(hi);
-      rng = ly === hy && lm === hm ? `${nice(lo)}–${ymd(hi)[2]}` : `${nice(lo)}–${nice(hi)}`;
+      rng = ly === hy && lm === hm ? `${nice(lo)}–${ymd(hi)[2]}${LANG === 'zh' ? '日' : ''}` : `${nice(lo)}–${nice(hi)}`;
     }
-    if (store.ongoing()) { nv = 'On period'; nsub = `day ${t - cur.start + 1} of your period`; }
-    else if (s.late) { nv = 'Any day now'; nsub = `${plural(s.late, 'day')} later than usual`; }
+    if (store.ongoing()) { nv = tr('onPeriod'); nsub = tr('dayOfPeriod', { n: t - cur.start + 1 }); }
+    else if (s.late) { nv = tr('anyDay'); nsub = tr('laterThanUsual', { n: s.late }); }
     else {
       const n = s.next - t;
-      let when = n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
+      let when = n === 0 ? tr('today') : n === 1 ? tr('tomorrow') : tr('inDays', { n });
       if (s.pastUsual) {
-        when = `${plural(s.pastUsual, 'day')} later than usual`;
-        if (hi === null) { nv = 'Any day now'; nsub = 'longer than almost all past cycles'; rng = null; }
+        when = tr('laterThanUsual', { n: s.pastUsual });
+        if (hi === null) { nv = tr('anyDay'); nsub = tr('longerAll'); rng = null; }
       }
       if (nv === '—') {
         nv = nice(s.next);
-        nsub = [when, rng ? `likely ${rng}` : ''].filter(Boolean).join(' · ') + (s.pmsWeight ? ' 🌙' : '');
+        nsub = [when, rng ? tr('likely', { range: rng }) : ''].filter(Boolean).join(' · ') + (s.pmsWeight ? ' 🌙' : '');
       }
     }
   }
-  const next = card('🟠 Next Period (Predicted)', nv, nsub, 'next');
+  const next = card(tr('cardNext'), nv, nsub, 'next');
   if (s.basis) {
-    next.prepend(h('button', { class: 'why', text: 'Why?' }));
-    next.addEventListener('click', () => info('How this date was worked out', s.basis +
-      (s.pmsWeight ? '\n\n🌙 means PMS is part of this prediction.' : '') +
-      '\n\nThe calendar shows your next 6 predicted periods. "Predicted (PMS)" uses your PMS day; ' +
-      '"Predicted (cycle)" adds your typical cycle each time. Later ones are fainter because they are less ' +
-      'certain: one long cycle moves all the periods after it.'));
+    next.prepend(h('button', { class: 'why', text: tr('why') }));
+    next.addEventListener('click', () => info(tr('howWorked'), s.basis +
+      (s.pmsWeight ? '\n\n' + tr('pmsPart') : '') +
+      '\n\n' + tr('calendarExplain')));
   }
   const n = s.pmsCycles;
   const pmsSub = s.pmsLead
-    ? (n >= Store.PMS_FULL ? `before period · from ${n} cycles` : `before period · learning (${n} of ${Store.PMS_FULL} cycles)`)
-    : `log PMS days to learn (${n} of ${Store.PMS_FULL} cycles)`;
+    ? (n >= Store.PMS_FULL ? tr('pmsSubFull', { n }) : tr('pmsSubLearning', { n, total: Store.PMS_FULL }))
+    : tr('pmsSubLog', { n, total: Store.PMS_FULL });
   scr.append(h('div', { class: 'cards' },
     next,
-    card('🟢 Current Cycle', cur ? `Day ${cur.length}` : '—', cur ? `started ${nice(cur.start)}` : 'log your first period'),
-    card('🕖 Typical Cycle', s.cycle ? `${s.cycle} days` : '—', 'median of last 12'),
-    card('🩸 Typical Period', s.pdays ? `${s.pdays} days` : '—', 'median of last 12'),
-    card('🌙 PMS Usually Starts', s.pmsLead ? `~${s.pmsLead} days` : '—', pmsSub, 'pmscard')));
+    card(tr('cardCurrent'), cur ? tr('dayN', { n: cur.length }) : '—', cur ? tr('startedOn', { date: nice(cur.start) }) : tr('logFirst')),
+    card(tr('cardCycle'), s.cycle ? tr('nDays', { n: s.cycle }) : '—', tr('median12')),
+    card(tr('cardPeriod'), s.pdays ? tr('nDays', { n: s.pdays }) : '—', tr('median12')),
+    card(tr('cardPms'), s.pmsLead ? tr('approxDays', { n: s.pmsLead }) : '—', pmsSub, 'pmscard')));
 
   scr.append(h('div', { class: 'quick' },
-    h('button', { class: 'btn primary', text: '😑 Period Started Today', onclick: periodStarted }),
-    h('button', { class: 'btn', text: '😄 Period Ended Today', onclick: periodEnded }),
-    h('button', { class: 'btn pms', text: '😠 PMS Today', onclick: pmsToday }),
-    h('button', { class: 'btn', text: '➕ Add Past Period', onclick: addPast })));
+    h('button', { class: 'btn primary', text: tr('btnStarted'), onclick: periodStarted }),
+    h('button', { class: 'btn', text: tr('btnEnded'), onclick: periodEnded }),
+    h('button', { class: 'btn pms', text: tr('btnPms'), onclick: pmsToday }),
+    h('button', { class: 'btn', text: tr('btnAddPast'), onclick: addPast })));
 
   scr.append(renderCalendar());
 }
@@ -670,12 +659,12 @@ function renderCalendar() {
   };
   const [ty, tm] = ymd(t);
   panel.append(h('div', { class: 'panel-head' },
-    h('h3', { class: 'cal-month', text: `${MONTHS[ui.m - 1]} ${ui.y}` }),
-    h('button', { class: 'btn small', text: '‹', 'aria-label': 'Previous month', onclick: () => shift(-1) }),
-    h('button', { class: 'btn small', text: 'Today', onclick: () => { ui.y = ty; ui.m = tm; render(); } }),
-    h('button', { class: 'btn small', text: '›', 'aria-label': 'Next month', onclick: () => shift(1) })));
+    h('h3', { class: 'cal-month', text: monthTitle(ui.y, ui.m) }),
+    h('button', { class: 'btn small', text: '‹', 'aria-label': tr('prevMonth'), onclick: () => shift(-1) }),
+    h('button', { class: 'btn small', text: tr('todayBtn'), onclick: () => { ui.y = ty; ui.m = tm; render(); } }),
+    h('button', { class: 'btn small', text: '›', 'aria-label': tr('nextMonth'), onclick: () => shift(1) })));
   const grid = h('div', { class: 'cal-grid' });
-  for (const w of ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']) grid.append(h('div', { class: 'wd', text: w }));
+  for (const w of weekdaysShort()) grid.append(h('div', { class: 'wd', text: w }));
   const first = dnFromYMD(ui.y, ui.m, 1);
   const lead = (weekday(first) + 6) % 7;           // Monday first
   for (let i = 0; i < lead; i++) grid.append(h('div'));
@@ -703,26 +692,26 @@ function renderCalendar() {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) shift(dx < 0 ? 1 : -1);
   });
   panel.append(grid, h('div', { class: 'legend' },
-    h('span', {}, h('i', { class: 'lp' }), 'Period'), h('span', {}, h('i', { class: 'lm' }), 'PMS'),
-    h('span', {}, h('i', { class: 'lc' }), 'Predicted (cycle)'), h('span', {}, h('i', { class: 'lf' }), 'Predicted (PMS)'),
-    h('span', { text: '• has tags · fainter = further ahead · tap a day to log it' })));
+    h('span', {}, h('i', { class: 'lp' }), tr('legPeriod')), h('span', {}, h('i', { class: 'lm' }), tr('legPms')),
+    h('span', {}, h('i', { class: 'lc' }), tr('legPredCycle')), h('span', {}, h('i', { class: 'lf' }), tr('legPredPms')),
+    h('span', { text: tr('legNote') })));
   return panel;
 }
 
 function renderHistory(scr) {
   const cyc = store.cycles();
-  scr.append(h('h2', { class: 'title', text: '📖 History' }));
+  scr.append(h('h2', { class: 'title', text: tr('historyTitle') }));
   const panel = h('div', { class: 'panel' });
   panel.append(h('div', { class: 'panel-head' },
-    h('div', { class: 'muted', text: cyc.length ? `${plural(cyc.length, 'period')} since ${ymd(cyc[cyc.length - 1].start)[0]}` : 'No periods yet' }),
-    h('button', { class: 'btn small', text: '➕ Add', onclick: addPast })));
+    h('div', { class: 'muted', text: cyc.length ? tr('periodsSince', { n: cyc.length, year: ymd(cyc[cyc.length - 1].start)[0] }) : tr('noPeriods') }),
+    h('button', { class: 'btn small', text: tr('addBtn'), onclick: addPast })));
   panel.append(h('div', { class: 'legend' },
-    h('span', {}, h('i', { class: 'lp' }), 'Period days'), h('span', { text: 'Grey bar = cycle length · tap a period to edit' })));
+    h('span', {}, h('i', { class: 'lp' }), tr('periodDaysLeg')), h('span', { text: tr('historyLegend') })));
   for (const c of cyc) {
     const row = h('div', { class: 'hrow' + (c.current ? ' current' : '') });
-    const endTxt = c.current ? 'Today' : slash(c.cycleEnd);
+    const endTxt = c.current ? tr('todayEnd') : slash(c.cycleEnd);
     row.append(h('div', { class: 'top' }, h('span', { class: 'dates', text: `${slash(c.start)}  –  ${endTxt}` }),
-      c.current ? h('span', { class: 'tagchip period', text: 'now' }) : null));
+      c.current ? h('span', { class: 'tagchip period', text: tr('now') }) : null));
     const len = Math.max(c.length, 1);
     const track = h('div', { class: 'track' });
     track.style.width = `calc((100% - 40px) * ${Math.min(len, 60) / 60})`;
@@ -734,12 +723,12 @@ function renderHistory(scr) {
     const tags = Object.entries(c.tags).sort((a, b) => b[1] - a[1]);
     if (tags.length) {
       row.append(h('div', { class: 'chips' }, tags.map(([name, k]) =>
-        h('span', { class: 'tagchip ' + store.tagKind(name), text: `${store.emojiFor(name)} ${name} ×${k}` }))));
+        h('span', { class: 'tagchip ' + store.tagKind(name), text: `${store.emojiFor(name)} ${tagLabel(name)} ×${k}` }))));
     }
     row.addEventListener('click', async () => {
-      const v = await ask(`Period from ${slash(c.start)}`, null, [
-        { text: '✏️ Edit dates', value: 'edit' }, { text: '🗑️ Delete', value: 'del', cls: 'danger' },
-        { text: 'Cancel', value: null }]);
+      const v = await ask(tr('periodFrom', { date: slash(c.start) }), null, [
+        { text: tr('editDates'), value: 'edit' }, { text: tr('deleteBtn'), value: 'del', cls: 'danger' },
+        { text: tr('cancel'), value: null }]);
       if (v === 'edit') editPeriod(c.index);
       else if (v === 'del') deletePeriod(c.index);
     });
@@ -754,34 +743,34 @@ function listButton(icon, title, sub, onclick) {
 }
 
 function renderMore(scr) {
-  scr.append(h('h2', { class: 'title', text: '⚙️ More' }));
-  scr.append(h('div', { class: 'list-title', text: 'Backup & data' }));
+  scr.append(h('h2', { class: 'title', text: tr('moreTitle') }));
+  scr.append(h('div', { class: 'list-title', text: tr('backupData') }));
   scr.append(h('div', { class: 'list' },
-    listButton('💾', 'Back up now', lastBackupText() + ' · save the file to Files', backupNow),
-    listButton('♻️', 'Restore from backup', 'Replace everything with a backup file', restoreBackup),
-    listButton('📥', 'Import period history', 'Excel, CSV or a PC backup', importHistory)));
-  scr.append(h('div', { class: 'list-title', text: 'Privacy' }));
+    listButton('💾', tr('backUpNow'), lastBackupText() + ' · ' + tr('saveToFiles'), backupNow),
+    listButton('♻️', tr('restore'), tr('restoreSub'), restoreBackup),
+    listButton('📥', tr('importHist'), tr('importSub'), importHistory)));
+  scr.append(h('div', { class: 'list-title', text: tr('privacy') }));
   scr.append(h('div', { class: 'list' },
-    listButton('🔒', 'App lock', meta.lock ? 'On · 4-digit passcode' : 'Off · optional passcode', lockSettings),
-    listButton('🛡️', 'Where is my data?', 'Only on this iPhone', () => info('Where is my data?',
-      'Everything you log is saved only inside this app on this iPhone.\n\n' +
-      'The app makes no internet connections: a security rule in the app blocks them. The website you ' +
-      'installed it from only gave you the app itself; it never sees your data.\n\n' +
-      'Deleting the app from the Home Screen deletes its data, so keep a backup in Files (iCloud Drive is a good place).'))));
-  scr.append(h('div', { class: 'list-title', text: 'App' }));
+    listButton('🔒', tr('appLock'), meta.lock ? tr('lockOnSub') : tr('lockOffSub'), lockSettings),
+    listButton('🛡️', tr('whereData'), tr('whereSub'), () => info(tr('whereData'), tr('whereMsg')))));
+  scr.append(h('div', { class: 'list-title', text: tr('app') }));
   scr.append(h('div', { class: 'list' },
-    listButton('📈', 'How predictions work', 'Calendar, late cycles and PMS', () => info('How predictions work',
-      '1. Normal cycle: start of your last period + your typical cycle (median of the last 12). ' +
-      'The likely range comes from how much your last 24 cycles varied.\n\n' +
-      '2. Later than usual: the app looks only at your past cycles that lasted at least this long.\n\n' +
-      '3. PMS started: the app learns how many days after PMS your period usually comes, and moves the ' +
-      `prediction towards that. It blends PMS with the calendar until ${Store.PMS_FULL} cycles are logged, then it ` +
-      'is fully PMS-based. Log the FIRST day you notice PMS each cycle.\n\nTap "Why?" on the Next Period card ' +
-      'to see how today\'s date was worked out. Predictions are estimates, not medical advice.')),
-    listButton('🔄', ui.updateReady ? `Update ready (version ${ui.updateReady})` : 'Check for update',
-      `Version in use: ${ui.pinned || APP_VERSION} · only updates when you tap`, checkForUpdate)));
+    listButton('🌐', tr('language').replace(/^🌐\s*/, ''), LANGS[LANG], chooseLanguage),
+    listButton('📈', tr('howPred'), tr('howPredSub'), () => info(tr('howPred'), tr('howPredMsg', { total: Store.PMS_FULL }))),
+    listButton('🔄', ui.updateReady ? tr('updateReady', { v: ui.updateReady }) : tr('checkUpdate'),
+      tr('versionInUse', { v: ui.pinned || APP_VERSION }), checkForUpdate)));
   scr.append(h('div', { class: 'about' }, `🌸 ${APP_NAME} · web ${ui.pinned || APP_VERSION}`, h('br'),
-    'Private and offline. Nothing is sent over the internet.', h('br'), COPYRIGHT));
+    tr('privateOffline'), h('br'), COPYRIGHT));
+}
+
+async function chooseLanguage() {      // the choice is remembered on this device
+  const v = await ask(tr('language'), null, [
+    ...Object.entries(LANGS).map(([k, label]) => ({ text: (k === LANG ? '✓ ' : '') + label, value: k,
+      cls: k === LANG ? 'primary' : '' })),
+    { text: tr('cancel'), value: null }]);
+  if (!v || v === LANG) return;
+  setLang(v);
+  render();
 }
 
 // ================================================================ no zooming
@@ -806,10 +795,11 @@ function blockZoom() {
 
 // ================================================================ start
 function start() {
+  applyLangToPage();
   blockZoom();
   loadMeta();
   try { store.load(); } catch (e) {
-    info('Could not read your data', 'Your saved data could not be read. Restore a backup in More.\n\n' + e.message);
+    info(tr('couldNotReadData'), tr('couldNotReadDataMsg') + '\n\n' + e.message);
   }
   const [y, m] = ymd(today());
   ui.y = y; ui.m = m;

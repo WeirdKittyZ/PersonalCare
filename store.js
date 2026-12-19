@@ -33,7 +33,7 @@ const DEFAULT_TAGS = {
     { emoji: '🥀', name: 'Little Blood' },
   ],
 };
-const GROUP_TITLES = { good: '🌿 Good Day / Other', pms: '🌙 PMS', period: '🩸 Period' };
+// Group titles and all other text are in i18n.js (tr('group_good') ...).
 const EMOJI_CHOICES = ('😣 💊 🤢 🤕 🔥 🥺 😢 😡 😴 🦉 🤧 🍫 🍟 ☕ 🧘 🏃 💪 🌿 💧 🩸 🫥 🥀 🍼 🍔 ' +
                        '🍵 🍶 🍷 🎈 🔴 ✨ 💤 🧠 🫖 🛌 🌡️ ❤️ 🌸').split(' ');
 
@@ -43,15 +43,16 @@ const DAY_MS = 86400000;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
                 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKDAYS_ZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 
 function dn(s) {                       // "YYYY-MM-DD" -> day number
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s));
-  if (!m) throw new Error('Bad date: ' + s);
+  if (!m) throw new Error(tr('badDate', { text: s }));
   const y = +m[1], mo = +m[2], d = +m[3];
   const t = Date.UTC(y, mo - 1, d);
   const back = new Date(t);
   if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) {
-    throw new Error('Bad date: ' + s);
+    throw new Error(tr('badDate', { text: s }));
   }
   return Math.round(t / DAY_MS);
 }
@@ -65,9 +66,20 @@ function today() {
   const t = new Date();
   return dnFromYMD(t.getFullYear(), t.getMonth() + 1, t.getDate());
 }
-function nice(n) { const [, m, d] = ymd(n); return MONTHS[m - 1].slice(0, 3) + ' ' + d; }
+function nice(n) {                    // Dec 19 / 12月19日
+  const [, m, d] = ymd(n);
+  return LANG === 'zh' ? `${m}月${d}日` : MONTHS[m - 1].slice(0, 3) + ' ' + d;
+}
 function slash(n) { return ds(n).replace(/-/g, '/'); }
-function longDate(n) { const [y, m, d] = ymd(n); return `${WEEKDAYS[weekday(n)]}, ${MONTHS[m - 1]} ${d}, ${y}`; }
+function longDate(n) {                // Saturday, December 19, 2026 / 2026年12月19日 星期六
+  const [y, m, d] = ymd(n);
+  return LANG === 'zh' ? `${y}年${m}月${d}日 ${WEEKDAYS_ZH[weekday(n)]}`
+    : `${WEEKDAYS[weekday(n)]}, ${MONTHS[m - 1]} ${d}, ${y}`;
+}
+function monthTitle(y, m) { return LANG === 'zh' ? `${y}年${m}月` : `${MONTHS[m - 1]} ${y}`; }
+function weekdaysShort() {             // Monday first
+  return LANG === 'zh' ? ['一', '二', '三', '四', '五', '六', '日'] : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+}
 
 // ---------------------------------------------------------------- maths (same rounding as Python)
 function pyRound(x) {                  // Python's round(): halves go to the even number
@@ -120,7 +132,7 @@ class Store {
 
   fromDict(d) {
     if (!d || typeof d !== 'object' || !Array.isArray(d.periods)) {
-      throw new Error('This is not a PersonalCare backup file.');
+      throw new Error(tr('notBackup'));
     }
     const periods = d.periods.map((p) => ({
       start: ds(dn(p.start)),
@@ -270,7 +282,7 @@ class Store {
     const recent = allLens.slice(-24);
     let nxt = day(s.cycle);
     let lo = day(quant(recent, 0.15)), hi = day(quant(recent, 0.85));
-    let basis = `Typical cycle of ${s.cycle} days (median of your last ${lens.length}).`;
+    let basis = tr('basisTypical', { n: s.cycle, count: lens.length });
 
     // 2. past the usual date: look only at past cycles that ran at least this long
     s.pastUsual = Math.max(0, t - nxt);
@@ -279,11 +291,10 @@ class Store {
       if (longer.length >= 3) {
         nxt = day(pyRound(median(longer)));
         lo = Math.max(t, day(quant(longer, 0.15))); hi = day(quant(longer, 0.85));
-        basis = `This cycle is already longer than usual. In ${longer.length} past cycles that ` +
-                `went past day ${elapsed + 1}, the period came around day ${nxt - start + 1}.`;
+        basis = tr('basisLonger', { count: longer.length, d: elapsed + 1, d2: nxt - start + 1 });
       } else {
         nxt = t; lo = t; hi = null;
-        basis = 'This cycle is longer than almost all of your past cycles.';
+        basis = tr('basisLongest');
       }
     }
 
@@ -293,8 +304,7 @@ class Store {
       let first = this.firstPms(this.pEnd(curP), t + 1);
       const since = first !== null ? t - first : 0;
       if (first !== null && since >= Math.max(...leads)) {
-        basis += ` PMS started ${nice(first)}, ${since} days ago, which is longer than your usual ` +
-                 `PMS-to-period gap, so it isn't used for this prediction.`;
+        basis += tr('basisPmsOld', { date: nice(first), n: since });
         first = null;
       }
       if (first !== null) {
@@ -311,12 +321,10 @@ class Store {
         lo = Math.max(lo, t);
         if (hi !== null && hi < lo) hi = lo;
         if (w >= 1) {
-          basis = `PMS started ${nice(first)}. In your last ${leads.length} logged cycles, ` +
-                  `the period came about ${med} days after PMS started.`;
+          basis = tr('basisPmsFull', { date: nice(first), count: leads.length, n: med });
         } else {
-          basis += ` PMS started ${nice(first)}; your period usually follows about ${med} days later ` +
-                   `(learning: ${leads.length} of ${Store.PMS_FULL} cycles logged, ` +
-                   `so PMS counts ${pyRound(w * 100)}% toward this prediction).`;
+          basis += tr('basisPmsLearn', { date: nice(first), n: med, count: leads.length, total: Store.PMS_FULL,
+                                         pct: pyRound(w * 100) });
         }
       }
     }
@@ -373,7 +381,7 @@ class Store {
       if (st === en) this.periods.splice(idx, 1);
       else if (d === st) p.start = ds(d + 1);
       else if (d === en) p.end = ds(d - 1);   // also: ongoing period, unmark today = ended yesterday
-      else return 'This day is in the middle of a period. To change the period\'s dates, use Edit in History.';
+      else return tr('errMiddle');
     }
     const key = ds(d);
     if (typ === 'good' && !tags.length) delete this.days[key];

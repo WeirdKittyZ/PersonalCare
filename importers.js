@@ -83,8 +83,7 @@ function importRows(rows) {
     if (e < s || e - s > 20) continue;
     ranges.push([s, e]);
   }
-  const notes = noEnd ? [`${noEnd} period(s) had no end date or length, so they are saved as 1 day. ` +
-                         'You can fix them with Edit in History.'] : [];
+  const notes = noEnd ? [tr('noEndNote', { n: noEnd })] : [];
   return { ranges: mergeRanges(ranges), notes };
 }
 
@@ -119,7 +118,7 @@ async function unzip(buf) {
   for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) {
     if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error('This file is not a valid Excel (.xlsx) file.');
+  if (eocd < 0) throw new Error(tr('notXlsx'));
   const count = v.getUint16(eocd + 10, true);
   let p = v.getUint32(eocd + 16, true);
   const dec = new TextDecoder();
@@ -139,7 +138,7 @@ async function unzip(buf) {
     const data = u8.subarray(start, start + f.size);
     if (f.method === 0) return dec.decode(data);
     if (typeof DecompressionStream === 'undefined') {
-      throw new Error('This iPhone can\'t open Excel files. Save the sheet as CSV and import that instead.');
+      throw new Error(tr('noExcel'));
     }
     const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
     return dec.decode(await new Response(stream).arrayBuffer());
@@ -198,15 +197,12 @@ async function importHistoryFile(file) {
   } else if (name.endsWith('.xlsx') || name.endsWith('.xlsm')) {
     result = importRows(await readXlsx(await file.arrayBuffer()));
   } else if (name.endsWith('.zip') || name.endsWith('.xml')) {
-    throw new Error('Apple Health exports are too large to read on the phone. Import the export.zip ' +
-                    'in the PC app, then make a backup there and restore it here.');
+    throw new Error(tr('appleHealth'));
   } else {
     result = importRows(parseCSV(await file.text()));
   }
   if (!result.ranges.length) {
-    throw new Error('No periods were found in this file.\n\nFor Excel or CSV, use a column called ' +
-                    '"Start" (period start dates) and a column called "End" (end dates) or "Days" ' +
-                    '(how many days it lasted).');
+    throw new Error(tr('noPeriodsFound'));
   }
   return result;
 }
